@@ -1,0 +1,8 @@
+/* Свой курсор (золотая стрелка) — ВСЕГДА, на любых элементах (кнопки, ссылки, поля ввода, игровое поле).
+   Острие стрелки — в левом верхнем углу картинки, поэтому горячая точка 2 2. !important перебивает cursor:pointer/text/crosshair в других стилях. */
+:root { --cur: image-set(url(/icons/cursor.png) 1x, url(/icons/cursor@2x.png) 2x) 2 2, default; }
+html, body, *, *::before, *::after,
+button, a, label, select, summary, input, textarea, [role=button], canvas, #game canvas.g-canvas {
+  cursor: url(/icons/cursor.png) 2 2, default !important;
+  cursor: var(--cur) !important;
+}

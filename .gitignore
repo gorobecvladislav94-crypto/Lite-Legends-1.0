@@ -1,0 +1,5 @@
+node_modules/
+# Аккаунты (хэши паролей) никогда не публикуй и не коммить
+data/
+*.tmp
+cloudflared.exe

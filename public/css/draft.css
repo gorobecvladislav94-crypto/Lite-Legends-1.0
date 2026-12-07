@@ -1,0 +1,38 @@
+#draft{position:fixed;inset:0;z-index:50;display:none;flex-direction:column;background:#0d1117;color:#e6edf3;font-family:inherit}
+#draft.active{display:flex}
+.dr-top{display:flex;align-items:stretch;gap:12px;padding:12px 16px;background:#111827;border-bottom:1px solid #1f2937}
+.dr-team{flex:1;display:flex;gap:8px}
+.dr-slot{flex:1;min-width:0;height:128px;border-radius:8px;background:#161b22;border:2px solid #222b36;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;text-align:center;padding:4px}
+.dr-team.light .dr-slot.picked{border-color:#4caf50}
+.dr-team.dark .dr-slot.picked{border-color:#d9534f}
+.dr-slot.me{box-shadow:0 0 0 2px #f5c542}
+.dr-slot.turn{border-style:dashed;animation:drp 1s infinite}
+.dr-slot b{font-size:13px;margin-top:4px}
+.dr-slot .nm{opacity:.7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@keyframes drp{50%{opacity:.5}}
+.dr-clock{width:110px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+.dr-clock .t{font-size:34px;font-weight:700}
+.dr-clock .l{font-size:11px;opacity:.7}
+.dr-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.dr-grid{display:flex;gap:14px}
+.dr-hero{width:150px;height:190px;border-radius:10px;background:linear-gradient(#1c2430,#10151c);border:2px solid #2d3948;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-size:18px;font-weight:600}
+.dr-hero.sel{border-color:#f5c542}
+.dr-hero .ic{font-size:56px}
+.dr-btn{padding:12px 44px;font-size:18px;border:0;border-radius:8px;background:#f5c542;color:#111;font-weight:700;cursor:pointer}
+.dr-btn:disabled{background:#3a4350;color:#888;cursor:default}
+.dr-msg{opacity:.75;min-height:20px}
+
+.dr-roles{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center;margin-top:6px;padding:8px 16px;background:rgba(0,0,0,.35);border:1px solid #3a2f22;border-radius:10px}
+.dr-roles:empty{display:none}
+.dr-roles .rt{font-weight:800;color:#ffd678;width:100%;text-align:center}
+.dr-roles label{display:flex;gap:6px;align-items:center}
+.dr-roles select{background:#0b0e13;color:#fff;border:1px solid #6b5636;border-radius:6px;padding:3px 6px}
+.dr-roles small{opacity:.7}
+
+/* Слот героя в верхней панели: портрет на весь слот, текст с чёрной обводкой */
+.dr-slot{position:relative;overflow:hidden;height:170px;padding:0;justify-content:flex-end}
+.dr-slot .dr-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.dr-slot .dr-pic.ph{display:flex;align-items:center;justify-content:center;font-size:48px}
+.dr-slot b,.dr-slot .nm{position:relative;z-index:1;color:#fff;opacity:1;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px #000;-webkit-text-stroke:.6px #000;paint-order:stroke fill}
+.dr-slot b{font-size:15px;margin:0}
+.dr-slot .nm{font-size:13px;font-weight:700;padding:0 4px 4px}

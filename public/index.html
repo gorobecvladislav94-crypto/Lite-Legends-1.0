@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lite Legends</title>
+<!-- three.js для показа 3D-моделей. Версия зафиксирована, чтобы ничего не ломалось при обновлениях -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/css/menu.css">
+<link rel="stylesheet" href="/css/draft.css">
+<link rel="stylesheet" href="/css/game.css">
+<link rel="stylesheet" href="/css/cursor.css">
+</head>
+<body>
+
+<!-- ЭКРАН ЗАГРУЗКИ -->
+<div id="loading" class="screen">
+  <div class="game-title">Lite Legends</div>
+  <div class="loader">
+    <div class="loader-info">
+      <span>Загрузка</span>
+      <span id="loader-percent">0%</span>
+    </div>
+    <div class="loader-track">
+      <div class="loader-fill" id="loader-fill"></div>
+    </div>
+    <div class="loader-file" id="loader-file">Подключение к серверу…</div>
+  </div>
+  <button type="button" id="loader-skip" class="loader-skip">Пропустить ▸</button>
+</div>
+
+<!-- ВХОД / РЕГИСТРАЦИЯ -->
+<div id="auth" class="screen hidden">
+  <div class="auth-box">
+    <div class="auth-title">Lite Legends</div>
+    <div class="auth-tabs">
+      <button type="button" class="active" data-mode="register">Создать аккаунт</button>
+      <button type="button" data-mode="login">Войти</button>
+    </div>
+    <div id="auth-form">
+      <div class="field">
+        <label for="f-login">Логин</label>
+        <input id="f-login" type="text" maxlength="16" autocomplete="off">
+        <div class="field-error" id="err-login"></div>
+      </div>
+      <div class="field">
+        <label for="f-pass">Пароль</label>
+        <div class="input-wrap">
+          <input id="f-pass" type="password" autocomplete="off">
+          <button type="button" class="eye-btn" data-target="f-pass" aria-label="Показать пароль" tabindex="-1"></button>
+        </div>
+        <div class="field-error" id="err-pass"></div>
+      </div>
+      <div class="field" id="confirm-field">
+        <label for="f-pass2">Повторите пароль</label>
+        <div class="input-wrap">
+          <input id="f-pass2" type="password" autocomplete="off">
+          <button type="button" class="eye-btn" data-target="f-pass2" aria-label="Показать пароль" tabindex="-1"></button>
+        </div>
+        <div class="field-error" id="err-pass2"></div>
+      </div>
+      <div class="auth-error" id="auth-error"></div>
+      <button type="button" class="auth-submit" id="auth-submit">Создать аккаунт</button>
+    </div>
+  </div>
+  <div class="auth-code" id="auth-code" style="display:none">
+    <label for="f-code">Вход по коду (3 цифры)</label>
+    <div class="auth-code-row"><input id="f-code" type="text" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="000"><button type="button" id="code-submit">Войти по коду</button></div>
+    <div class="field-error" id="err-code"></div>
+  </div>
+</div>
+
+<!-- ГЛАВНОЕ МЕНЮ -->
+<div id="game" class="screen hidden"></div>
+
+<div id="menu" class="screen">
+  <div class="topbar">
+    <div class="logo">Lite Legends</div>
+    <div class="nav">
+      <button class="active" data-view="home">Главная</button>
+      <button data-view="heroes">Герои</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="main-area">
+      <div class="view active" id="view-home">
+        <h2>Главная</h2>
+        <div class="placeholder">Здесь будет главная страница</div>
+        <div id="admin-box" class="admin-box"></div>
+      </div>
+      <div class="view" id="view-heroes">
+        <h2>Герои</h2>
+        <div class="hero-filter" id="hero-filter">
+          <button type="button" class="active" data-attr="all">Все</button>
+          <button type="button" data-attr="str">Сила</button>
+          <button type="button" data-attr="agi">Ловкость</button>
+          <button type="button" data-attr="int">Интеллект</button>
+        </div>
+        <div class="hero-list">
+          <button class="hero-tile" id="hero-tile" type="button" data-attr="str">
+            <div class="hero-tile-art" id="hero-tile-art">
+              <div class="cylinder"><div class="bottom"></div><div class="body"></div><div class="top"></div></div>
+              <img class="hero-tile-icon" id="hero-tile-icon" alt="Knight">
+            </div>
+            <div class="hero-tile-name">Knight</div>
+          </button>
+        </div>
+
+        <!-- Страница героя -->
+        <div class="hero-detail" id="hero-detail">
+          <button class="back-btn" id="hero-back" type="button" aria-label="Назад">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          </button>
+          <div class="hero-layout">
+            <div class="hero-side">
+              <div class="hero-name">Knight</div>
+              <div class="hero-role">Герой</div>
+              <div class="abilities" id="abilities"></div>
+              <div class="hero-desc">Крепкий рыцарь с надежной броней и выживаемостью.</div>
+              <button class="try-btn" id="try-btn" type="button">Опробовать героя</button>
+            </div>
+            <div class="hero-center">
+              <div class="hero-stage" id="hero-stage">
+                <div class="cylinder"><div class="bottom"></div><div class="body"></div><div class="top"></div></div>
+                <div class="hero-hint">Зажми кнопку мыши и тяни, чтобы вращать героя</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Лобби -->
+      <div class="lobby" id="lobby">
+        <div class="lobby-head">
+          <h2>Лобби</h2>
+          <button class="icon-btn" id="invite-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Друзья
+          </button>
+          <button class="icon-btn" id="settings-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Настройки
+          </button>
+        </div>
+        <div class="lobby-body">
+          <div class="teams">
+            <div>
+              <div class="team-title ally">Силы света</div>
+              <div id="ally-slots"></div>
+            </div>
+            <div>
+              <div class="team-title enemy">Силы тьмы</div>
+              <div id="enemy-slots"></div>
+            </div>
+          </div>
+          <div class="lobby-settings" id="lobby-settings">
+            <h3>Настройки</h3>
+            <div class="set-row">
+              <div class="switch-row">
+                <span>Боты</span>
+                <label class="switch"><input type="checkbox" id="set-bots"><span></span></label>
+              </div>
+            </div>
+            <div id="bot-options" class="set-disabled">
+              <div class="set-group">
+                <div class="set-group-title light">Силы света</div>
+                <div class="set-row">
+                  <label class="title">Количество ботов</label>
+                  <div class="stepper" data-team="ally">
+                    <button type="button" data-d="-1">−</button><output>0</output><button type="button" data-d="1">+</button>
+                  </div>
+                </div>
+                <div class="set-row">
+                  <label class="title">Сложность</label>
+                  <div class="seg" data-team="ally">
+                    <button type="button" data-diff="passive">Пассивные</button>
+                    <button type="button" data-diff="easy">Лёгкие</button>
+                    <button type="button" data-diff="medium" class="active">Средние</button>
+                    <button type="button" data-diff="hard">Сложные</button>
+                    <button type="button" data-diff="unfair">Нечестные</button>
+                  </div>
+                </div>
+              </div>
+              <div class="set-group">
+                <div class="set-group-title dark">Силы тьмы</div>
+                <div class="set-row">
+                  <label class="title">Количество ботов</label>
+                  <div class="stepper" data-team="enemy">
+                    <button type="button" data-d="-1">−</button><output>0</output><button type="button" data-d="1">+</button>
+                  </div>
+                </div>
+                <div class="set-row">
+                  <label class="title">Сложность</label>
+                  <div class="seg" data-team="enemy">
+                    <button type="button" data-diff="passive">Пассивные</button>
+                    <button type="button" data-diff="easy">Лёгкие</button>
+                    <button type="button" data-diff="medium" class="active">Средние</button>
+                    <button type="button" data-diff="hard">Сложные</button>
+                    <button type="button" data-diff="unfair">Нечестные</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="lobby-hint" id="lobby-hint"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar">
+      <div class="player-card">
+        <div class="avatar" id="player-avatar">?</div>
+        <div class="player-info">
+          <div class="player-name" id="player-name">Игрок</div>
+          <div class="player-status"><span class="status-dot"></span>В сети</div>
+        </div>
+        <button class="logout-btn" id="logout-btn" type="button">Выйти</button>
+      </div>
+      <div class="friends">
+        <div class="friends-header">Друзья <span>0</span></div>
+      </div>
+      <button class="lobby-toggle" id="lobby-toggle" type="button">Создать лобби</button>
+      <button class="play-btn" id="play-btn" type="button" disabled>Играть</button>
+    </div>
+  </div>
+</div>
+
+<script src="/js/app.js" defer></script>
+<script src="/js/friends.js" defer></script>
+<script src="/js/profile.js" defer></script>
+<script type="module" src="/js/audio.js"></script>
+<script type="module" src="/js/admin.js"></script>
+<script type="module" src="/js/hero-page.js"></script>
+<script type="module" src="/js/hero-viewer.js"></script>
+<script type="module" src="/js/draft.js"></script>
+<script type="module" src="/js/game.js"></script>
+<script type="module" src="/js/rejoin.js"></script>
+</body>
+</html>

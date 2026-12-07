@@ -1,0 +1,580 @@
+/* Игровой экран (тестовая арена). Подключается из index.html */
+#game { position: fixed; inset: 0; background: #05070a; z-index: 50; }
+#game.hidden { display: none; }
+#game canvas.g-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+#g-ui { position: absolute; inset: 0; pointer-events: none; font-size: 13px; }
+#g-ui button { pointer-events: auto; }
+.g-float { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+
+/* Кнопка выхода */
+#g-exit { position: absolute; top: 14px; left: 14px; padding: 8px 16px; border: 1px solid var(--line);
+  background: rgba(13,17,23,.88); color: var(--text); border-radius: 6px; cursor: pointer; font-size: 14px; }
+#g-exit:hover { border-color: var(--accent-2); }
+#g-help { position: absolute; top: 18px; left: 130px; color: var(--muted); font-size: 12px; }
+
+/* Панель мишени */
+#g-dummy { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); min-width: 330px; padding: 10px 16px;
+  background: rgba(13,17,23,.88); border: 1px solid var(--line); border-radius: 8px; text-align: center; pointer-events: auto; }
+#g-dummy .t { font-weight: 600; margin-bottom: 4px; }
+#g-dummy .row { display: flex; justify-content: space-between; gap: 18px; color: var(--muted); }
+#g-dummy .row b { color: #ffd678; font-size: 15px; }
+#g-dummy .hpline { margin: 6px 0; height: 12px; background: #2a1210; border-radius: 3px; overflow: hidden; position: relative; }
+#g-dummy .hpline i { display: block; height: 100%; background: linear-gradient(#e0483a,#a32a1f); }
+#g-dummy button { margin-top: 6px; padding: 3px 12px; font-size: 12px; background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+
+/* Кнопки уровня (справа) */
+#g-levels { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 150px; }
+#g-levels .lv { text-align: center; padding: 8px; background: rgba(13,17,23,.88); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+#g-levels .lv b { color: #ffd678; font-size: 22px; }
+#g-levels button { padding: 11px 8px; background: linear-gradient(#2f7d3a,#1f5a28); color: #fff; border: 1px solid #4cae5a; border-radius: 6px; cursor: pointer; font-size: 14px; }
+#g-levels button:hover { filter: brightness(1.15); }
+#g-levels button:disabled { opacity: .4; cursor: default; filter: none; }
+
+/* Нижняя панель */
+#g-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 0; pointer-events: auto; }
+#g-portrait { width: 132px; height: 148px; border: 2px solid #3a2f22; border-right: none; border-radius: 10px 0 0 10px;
+  background: #0b0e13 center/cover no-repeat; position: relative; overflow: hidden; }
+#g-portrait span { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; background: rgba(0,0,0,.65); color: #ffd678; font-weight: 700; padding: 2px 0; font-size: 12px; }
+#g-panel { display: flex; flex-direction: column; justify-content: space-between; padding: 10px 14px; background: linear-gradient(#141a22,#0b0e13);
+  border: 2px solid #3a2f22; border-radius: 0 10px 10px 0; min-width: 640px; }
+#g-name { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 16px; letter-spacing: .5px; }
+#g-name small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.g-bar2 { position: relative; height: 20px; border-radius: 3px; overflow: hidden; background: #111; border: 1px solid #000; margin-top: 4px; }
+.g-bar2 i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+.g-bar2.hp i { background: linear-gradient(#58c24a,#2f7d27); }
+.g-bar2.mp i { background: linear-gradient(#4b8cf0,#2457b0); }
+.g-bar2 span { position: absolute; inset: 0; text-align: center; line-height: 20px; font-size: 12px; font-weight: 600; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.g-bar2 em { position: absolute; right: 6px; top: 0; line-height: 20px; font-size: 11px; font-style: normal; color: #cfe; text-shadow: 0 0 3px #000; }
+#g-stats { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 6px; }
+#g-stats b { color: var(--text); }
+#g-abil { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.g-slot { position: relative; width: 62px; height: 62px; border: 2px solid #5a4a30; border-radius: 6px; overflow: hidden; background: #000; cursor: pointer; }
+.g-slot.ult { border-color: #ffd678; margin-left: 14px; }
+.g-slot img { width: 100%; height: 100%; display: block; }
+.g-slot .key { position: absolute; left: 3px; top: 1px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.g-slot .lvl { position: absolute; right: 3px; top: 1px; font-size: 11px; color: #ffd678; text-shadow: 0 0 3px #000; }
+.g-slot .cost { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: #7cb4ff; text-shadow: 0 0 3px #000; }
+.g-slot .cd { position: absolute; inset: 0; background: rgba(0,0,0,.72); color: #fff; display: none; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+.g-slot.locked img, .g-slot.nomana img { filter: grayscale(1) brightness(.5); }
+.g-slot.active { box-shadow: 0 0 12px #55aaff; border-color: #55aaff; }
+.g-slot .tip { display: none; position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); width: 250px; padding: 8px 10px;
+  background: #0d1117; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; z-index: 5; }
+.g-slot:hover .tip { display: block; }
+
+/* Рамки над юнитами */
+.g-unit { width: 110px; margin-left: -55px; text-align: center; }
+.g-unit .hp { height: 9px; background: #1c0f0d; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+.g-unit .hp i { display: block; height: 100%; background: #58c24a; }
+.g-unit.enemy .hp i { background: #d6392b; }
+.g-unit .mp { height: 5px; background: #0b1220; border: 1px solid #000; margin-top: 1px; }
+.g-unit .mp i { display: block; height: 100%; background: #4b8cf0; }
+.g-unit .nm { font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; margin-bottom: 2px; }
+.g-debuffs { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+.g-deb { width: 30px; text-align: center; }
+.g-deb img { width: 28px; height: 28px; border: 1px solid #000; display: block; border-radius: 3px; }
+.g-deb.buff img { border-color: #55aaff; }
+.g-deb.debuff img { border-color: #ffcc33; }
+.g-deb .sl { height: 4px; background: #000; margin-top: 1px; }
+.g-deb .sl i { display: block; height: 100%; background: #ffcc33; }
+.g-deb.buff .sl i { background: #55aaff; }
+.g-stunbar { width: 110px; height: 11px; margin-top: 3px; background: #2b2410; border: 1px solid #000; border-radius: 3px; overflow: hidden; position: relative; display: none; }
+.g-stunbar i { display: block; height: 100%; background: linear-gradient(#ffe36a,#d9a812); }
+.g-stunbar span { position: absolute; inset: 0; font-size: 9px; line-height: 10px; color: #000; font-weight: 700; }
+.g-dmg { font-weight: 800; font-size: 18px; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
+
+/* ===== Крупный масштаб и жирный шрифт ===== */
+#g-ui { font-size: 17px; font-weight: 700; }
+#g-exit { top: 16px; left: 16px; padding: 11px 22px; font-size: 19px; font-weight: 800; }
+#g-help { left: 190px; top: 22px; font-size: 16px; font-weight: 700; text-shadow: 0 0 4px #000; }
+
+/* ===== Верхняя панель: герои Света | таймер + день/ночь | герои Тьмы (общая для пробы и матча) ===== */
+#g-top { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); display: flex; align-items: flex-start; gap: 10px; pointer-events: none; z-index: 6; }
+#g-top .tt { display: flex; gap: 4px; min-width: 5px; }
+#gt-c { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#gt-row { display: flex; align-items: center; gap: 6px; }
+#g-timer { padding: 4px 18px; background: rgba(13,17,23,.92); border: 2px solid #3a2f22; border-radius: 10px; font-size: 28px; font-weight: 800; color: #ffd678;
+  letter-spacing: 2px; font-variant-numeric: tabular-nums; text-shadow: 0 0 6px #000; }
+#gt-row .k { min-width: 34px; text-align: center; padding: 6px 8px; border: 2px solid #3a2f22; border-radius: 8px; background: rgba(13,17,23,.92); font-size: 22px; font-weight: 800; }
+#gt-row .k.light { color: #7fdc84; } #gt-row .k.dark { color: #ff8a85; }
+#g-top .tr { width: 64px; }
+#g-top .tr .ic { position: relative; width: 64px; height: 64px; background-size: cover; background-position: center; border: 2px solid #3a2f22; border-radius: 8px; box-sizing: border-box; }
+#g-top .tr.light .ic { border-color: #4caf50; } #g-top .tr.dark .ic { border-color: #d9534f; }
+#g-top .tr.me .ic { box-shadow: 0 0 0 2px #ffd678; }
+#g-top .tr .lv { position: absolute; right: 0; bottom: 0; padding: 0 4px; font-size: 12px; font-weight: 800; background: rgba(0,0,0,.8); color: #fff; border-radius: 6px 0 6px 0; }
+#g-top .tr .rs { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: #fff; text-shadow: 0 0 4px #000; }
+#g-top .tr.dead .ic { filter: grayscale(1) brightness(.45); }
+#g-top .tr .hpb { height: 7px; margin-top: 2px; background: #000; border-radius: 3px; overflow: hidden; }
+#g-top .tr .hpb i { display: block; height: 100%; background: #4cd964; } #g-top .tr.dark .hpb i { background: #ff5a4d; }
+#g-dummy { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); min-width: 330px; padding: 10px 16px;
+  background: rgba(13,17,23,.88); border: 1px solid var(--line); border-radius: 8px; text-align: center; pointer-events: auto; }
+#g-dummy .t { font-weight: 600; margin-bottom: 4px; }
+#g-dummy .row { display: flex; justify-content: space-between; gap: 18px; color: var(--muted); }
+#g-dummy .row b { color: #ffd678; font-size: 15px; }
+#g-dummy .hpline { margin: 6px 0; height: 12px; background: #2a1210; border-radius: 3px; overflow: hidden; position: relative; }
+#g-dummy .hpline i { display: block; height: 100%; background: linear-gradient(#e0483a,#a32a1f); }
+#g-dummy button { margin-top: 6px; padding: 3px 12px; font-size: 12px; background: var(--bg-2); color: var(--text); border: 1px solid var(--line); border-radius: 4px; cursor: pointer; }
+
+/* Кнопки уровня (справа) */
+#g-levels { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 10px; align-items: stretch; width: 150px; }
+#g-levels .lv { text-align: center; padding: 8px; background: rgba(13,17,23,.88); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+#g-levels .lv b { color: #ffd678; font-size: 22px; }
+#g-levels button { padding: 11px 8px; background: linear-gradient(#2f7d3a,#1f5a28); color: #fff; border: 1px solid #4cae5a; border-radius: 6px; cursor: pointer; font-size: 14px; }
+#g-levels button:hover { filter: brightness(1.15); }
+#g-levels button:disabled { opacity: .4; cursor: default; filter: none; }
+
+/* Нижняя панель */
+#g-bar { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: stretch; gap: 0; pointer-events: auto; }
+#g-portrait { width: 132px; height: 148px; border: 2px solid #3a2f22; border-right: none; border-radius: 10px 0 0 10px;
+  background: #0b0e13 center/cover no-repeat; position: relative; overflow: hidden; }
+#g-portrait span { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; background: rgba(0,0,0,.65); color: #ffd678; font-weight: 700; padding: 2px 0; font-size: 12px; }
+#g-panel { display: flex; flex-direction: column; justify-content: space-between; padding: 10px 14px; background: linear-gradient(#141a22,#0b0e13);
+  border: 2px solid #3a2f22; border-radius: 0 10px 10px 0; min-width: 640px; }
+#g-name { display: flex; justify-content: space-between; align-items: baseline; font-weight: 700; font-size: 16px; letter-spacing: .5px; }
+#g-name small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.g-bar2 { position: relative; height: 20px; border-radius: 3px; overflow: hidden; background: #111; border: 1px solid #000; margin-top: 4px; }
+.g-bar2 i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; }
+.g-bar2.hp i { background: linear-gradient(#58c24a,#2f7d27); }
+.g-bar2.mp i { background: linear-gradient(#4b8cf0,#2457b0); }
+.g-bar2 span { position: absolute; inset: 0; text-align: center; line-height: 20px; font-size: 12px; font-weight: 600; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.g-bar2 em { position: absolute; right: 6px; top: 0; line-height: 20px; font-size: 11px; font-style: normal; color: #cfe; text-shadow: 0 0 3px #000; }
+#g-stats { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 12px; margin-top: 6px; }
+#g-stats b { color: var(--text); }
+#g-abil { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.g-slot { position: relative; width: 62px; height: 62px; border: 2px solid #5a4a30; border-radius: 6px; overflow: hidden; background: #000; cursor: pointer; }
+.g-slot.ult { border-color: #ffd678; margin-left: 14px; }
+.g-slot img { width: 100%; height: 100%; display: block; }
+.g-slot .key { position: absolute; left: 3px; top: 1px; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.g-slot .lvl { position: absolute; right: 3px; top: 1px; font-size: 11px; color: #ffd678; text-shadow: 0 0 3px #000; }
+.g-slot .cost { position: absolute; right: 3px; bottom: 1px; font-size: 11px; color: #7cb4ff; text-shadow: 0 0 3px #000; }
+.g-slot .cd { position: absolute; inset: 0; background: rgba(0,0,0,.72); color: #fff; display: none; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+.g-slot.locked img, .g-slot.nomana img { filter: grayscale(1) brightness(.5); }
+.g-slot.active { box-shadow: 0 0 12px #55aaff; border-color: #55aaff; }
+.g-slot .tip { display: none; position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%); width: 250px; padding: 8px 10px;
+  background: #0d1117; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; z-index: 5; }
+.g-slot:hover .tip { display: block; }
+
+/* Рамки над юнитами */
+.g-unit { width: 110px; margin-left: -55px; text-align: center; }
+.g-unit .hp { height: 9px; background: #1c0f0d; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+.g-unit .hp i { display: block; height: 100%; background: #58c24a; }
+.g-unit.enemy .hp i { background: #d6392b; }
+.g-unit .mp { height: 5px; background: #0b1220; border: 1px solid #000; margin-top: 1px; }
+.g-unit .mp i { display: block; height: 100%; background: #4b8cf0; }
+.g-unit .nm { font-size: 11px; color: #fff; text-shadow: 0 0 3px #000; margin-bottom: 2px; }
+.g-debuffs { display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
+.g-deb { width: 30px; text-align: center; }
+.g-deb img { width: 28px; height: 28px; border: 1px solid #000; display: block; border-radius: 3px; }
+.g-deb.buff img { border-color: #55aaff; }
+.g-deb.debuff img { border-color: #ffcc33; }
+.g-deb .sl { height: 4px; background: #000; margin-top: 1px; }
+.g-deb .sl i { display: block; height: 100%; background: #ffcc33; }
+.g-deb.buff .sl i { background: #55aaff; }
+.g-stunbar { width: 110px; height: 11px; margin-top: 3px; background: #2b2410; border: 1px solid #000; border-radius: 3px; overflow: hidden; position: relative; display: none; }
+.g-stunbar i { display: block; height: 100%; background: linear-gradient(#ffe36a,#d9a812); }
+.g-stunbar span { position: absolute; inset: 0; font-size: 9px; line-height: 10px; color: #000; font-weight: 700; }
+.g-dmg { font-weight: 800; font-size: 18px; text-shadow: 0 0 3px #000, 0 0 3px #000; white-space: nowrap; }
+
+/* ===== Крупный масштаб и жирный шрифт ===== */
+#g-ui { font-size: 17px; font-weight: 700; }
+#g-exit { top: 16px; left: 16px; padding: 11px 22px; font-size: 19px; font-weight: 800; }
+#g-help { left: 190px; top: 22px; font-size: 16px; font-weight: 700; text-shadow: 0 0 4px #000; }
+
+#g-dummy { top: 76px; min-width: 440px; padding: 14px 22px; }
+#g-dummy .t { font-size: 18px; font-weight: 800; }
+#g-dummy .row b { font-size: 20px; }
+#g-dummy .hpline { height: 16px; }
+#g-dummy button { font-size: 16px; font-weight: 700; padding: 5px 16px; }
+
+#g-levels { width: 200px; gap: 12px; }
+#g-levels .lv { font-size: 20px; font-weight: 800; }
+#g-levels .lv b { font-size: 32px; }
+#g-levels button { font-size: 18px; font-weight: 800; padding: 14px 8px; }
+
+#g-bar { bottom: 12px; }
+#g-pcol { display: flex; flex-direction: column; width: 190px; border: 2px solid #3a2f22; border-right: none; border-radius: 12px 0 0 12px; overflow: hidden; background: #0b0e13; }
+#g-pcol #g-portrait { width: 100%; height: 190px; border: none; border-radius: 0; flex: none; }
+#g-portrait span { font-size: 18px; font-weight: 800; padding: 3px 0; }
+#g-attrs { display: flex; flex-direction: column; gap: 3px; padding: 7px 10px; background: linear-gradient(#141a22,#0b0e13); flex: 1; justify-content: center; }
+#g-attrs .a { display: flex; justify-content: space-between; align-items: center; font-size: 17px; font-weight: 800; }
+#g-attrs .a b { font-size: 20px; }
+#g-attrs .a i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; }
+#g-attrs .a.str { color: #ff7a6a; } #g-attrs .a.str i { background: #e0483a; }
+#g-attrs .a.agi { color: #7be07a; } #g-attrs .a.agi i { background: #58c24a; }
+#g-attrs .a.int { color: #7cb4ff; } #g-attrs .a.int i { background: #4b8cf0; }
+#g-attrs .a.main { text-decoration: underline; }
+#g-panel { min-width: 780px; padding: 12px 18px; border-radius: 0; }
+#g-name { font-size: 24px; font-weight: 800; }
+#g-name small { font-size: 16px; font-weight: 700; }
+.g-bar2 { height: 28px; margin-top: 6px; }
+.g-bar2 span { line-height: 28px; font-size: 17px; font-weight: 800; }
+.g-bar2 em { line-height: 28px; font-size: 15px; font-weight: 700; }
+#g-stats { font-size: 17px; font-weight: 700; gap: 8px 20px; margin-top: 8px; }
+.g-slot { width: 82px; height: 82px; }
+.g-slot .key { font-size: 17px; font-weight: 800; }
+.g-slot .lvl, .g-slot .cost { font-size: 15px; font-weight: 800; }
+.g-slot .cd { font-size: 28px; font-weight: 800; }
+.g-slot .tip { width: 340px; font-size: 16px; font-weight: 700; bottom: 92px; }
+
+.g-unit { width: 160px; margin-left: -80px; }
+.g-unit .hp { height: 13px; } .g-unit .mp { height: 8px; }
+.g-unit .nm { font-size: 16px; font-weight: 800; }
+.g-deb { width: 42px; } .g-deb img { width: 40px; height: 40px; }
+.g-stunbar { width: 160px; height: 16px; } .g-stunbar span { font-size: 12px; line-height: 15px; font-weight: 800; }
+.g-dmg { font-size: 28px; font-weight: 900; }
+
+/* ===== Прокачка, баффы внизу, чёрная обводка текста ===== */
+#g-levels .pts { text-align: center; padding: 7px; background: rgba(13,17,23,.88); border: 1px solid var(--line); border-radius: 8px; font-size: 16px; color: var(--muted); }
+#g-levels .pts span { color: #7be07a; font-size: 22px; }
+#g-levels #gl-reset { background: linear-gradient(#7d2f2f,#5a1f1f); border-color: #ae4c4c; font-size: 15px; padding: 10px 8px; }
+
+/* Слот: «+» над способностью, подсказка снаружи слота (у слота overflow:hidden) */
+#g-abil { align-items: flex-end; }
+.g-slotwrap { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.g-slotwrap.ult { margin-left: 14px; }
+.g-slot.ult { margin-left: 0; }
+.g-plus { height: 24px; width: 100%; padding: 0; border: 1px solid #4cae5a; border-radius: 5px; background: linear-gradient(#2f7d3a,#1f5a28);
+  color: #fff; font-size: 20px; font-weight: 900; line-height: 20px; cursor: pointer; }
+.g-plus:hover { filter: brightness(1.25); }
+.g-slotwrap .tip { display: none; position: absolute; bottom: 100%; margin-bottom: 8px; left: 0; width: 440px; padding: 10px 12px;
+  background: #0d1117; border: 1px solid var(--line); border-radius: 6px; font-size: 15px; font-weight: 700; z-index: 20; pointer-events: none; }
+.g-slotwrap.ult .tip { left: auto; right: 0; }
+.g-slotwrap:hover .tip { display: block; }
+.g-slotwrap .tip table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.g-slotwrap .tip th, .g-slotwrap .tip td { padding: 3px 5px; text-align: center; border-bottom: 1px solid #222a35; }
+.g-slotwrap .tip th { color: var(--muted); }
+.g-slotwrap .tip td:last-child, .g-slotwrap .tip th:last-child { text-align: left; }
+.g-slotwrap .tip tr.cur td { background: rgba(255,214,120,.18); color: #ffd678; }
+.g-slotwrap .tip tr.off td { opacity: .7; }
+
+/* Кнопка «+2 к осн. атрибуту» над портретом */
+#g-attrup { position: absolute; left: 0; bottom: 100%; margin-bottom: 4px; width: 190px; height: 26px; padding: 0;
+  display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 800; color: #fff;
+  border: 1px solid #4cae5a; border-radius: 6px; background: linear-gradient(#2f7d3a,#1f5a28); cursor: pointer; visibility: hidden; }
+#g-attrup:hover { filter: brightness(1.2); }
+#g-attrup .pl { font-size: 20px; line-height: 1; }
+
+/* Баффы героя: по центру над панелью способностей, как в Доте */
+#g-buffs { position: absolute; left: 0; right: 0; bottom: 100%; margin-bottom: 12px; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+.g-buff { position: relative; width: 64px; height: 64px; border: 2px solid #55aaff; border-radius: 6px; overflow: hidden; background: #000; box-shadow: 0 0 10px rgba(85,170,255,.6); }
+.g-buff img { width: 100%; height: 100%; display: block; }
+.g-buff .sw { position: absolute; inset: 0; }
+.g-buff .tm { position: absolute; left: 0; right: 0; bottom: 1px; text-align: center; font-size: 22px; font-weight: 900; color: #fff; }
+
+/* Чёрная обводка всего текста, который лежит не на тёмной плашке */
+#g-help, .g-unit .nm, .g-dmg, .g-slot .key, .g-slot .lvl, .g-slot .cost, .g-slot .cd,
+.g-bar2 span, .g-bar2 em, .g-buff .tm, .g-plus, #g-attrup {
+  -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: none;
+}
+.g-dmg { -webkit-text-stroke: 5px #000; }
+@supports not (paint-order: stroke fill) {
+  #g-help, .g-unit .nm, .g-dmg, .g-slot .key, .g-slot .lvl, .g-slot .cost, .g-slot .cd,
+  .g-bar2 span, .g-bar2 em, .g-buff .tm, .g-plus, #g-attrup {
+    -webkit-text-stroke: 0;
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 -2px 0 #000, 0 2px 0 #000, -2px 0 0 #000, 2px 0 0 #000;
+  }
+}
+
+/* ===== Дебафы врагов: надпись + ползунок ===== */
+.g-debuffs { flex-direction: column; align-items: center; gap: 2px; }
+.g-debuffs .g-stunbar { display: block; margin: 0; }
+.g-stunbar.burn i { background: linear-gradient(#ff9a3a,#d9561a); }
+.g-stunbar.silence i { background: linear-gradient(#b48aff,#6a3fc4); }
+#g-levels #gl-heal { background: linear-gradient(#2f6a9d,#1f4568); border-color: #5aa0d8; font-size: 15px; padding: 10px 8px; }
+
+/* ===== Жёлтые мигающие кнопки прокачки ===== */
+.g-plus, #g-attrup { background: linear-gradient(#ffd23a,#c8900a); border-color: #fff1a0; animation: g-glow 1.1s ease-in-out infinite; }
+@keyframes g-glow {
+  0%, 100% { box-shadow: 0 0 6px rgba(255,210,60,.55); filter: brightness(1); }
+  50% { box-shadow: 0 0 18px 4px rgba(255,220,80,.95); filter: brightness(1.3); }
+}
+
+/* ===== Деления на полосе здоровья (каждые 300 хп) ===== */
+.g-unit .hp { position: relative; }
+.seg-on::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(var(--seg) - 1.5px), rgba(0,0,0,.95) calc(var(--seg) - 1.5px), rgba(0,0,0,.95) var(--seg)); }
+.g-bar2 span, .g-bar2 em { z-index: 2; }
+
+/* ===== Масштаб панели, инвентарь, миникарта, золото, магазин ===== */
+#g-bar { transform: translateX(-50%) scale(.75); transform-origin: 50% 100%; bottom: 8px; }
+#g-inv { display: grid; grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(2, 76px); gap: 6px; padding: 12px; align-content: center;
+  background: linear-gradient(#141a22,#0b0e13); border: 2px solid #3a2f22; border-left: none; border-radius: 0 12px 12px 0; }
+.g-inv-slot { background: #05070a; border: 2px solid #4a3f2c; border-radius: 6px; box-shadow: inset 0 0 10px #000; }
+#g-mini { position: absolute; right: 12px; bottom: 12px; width: 200px; height: 200px; border: 3px solid #6b5636; border-radius: 6px;
+  box-shadow: 0 0 14px #000, inset 0 0 0 1px #1a130a; background: #000; pointer-events: auto; overflow: hidden; }
+#g-mini canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+#g-gold { position: absolute; left: 14px; bottom: 14px; padding: 10px 20px; font-size: 22px; font-weight: 800; color: #ffd678;
+  background: linear-gradient(#2a2216,#120e08); border: 2px solid #6b5636; border-radius: 10px; cursor: pointer; }
+#g-gold:hover { border-color: #ffd678; }
+#g-shop { display: none; position: absolute; left: 14px; bottom: 76px; width: 420px; height: min(62vh, 520px); pointer-events: auto;
+  background: linear-gradient(#141a22,#0b0e13); border: 2px solid #6b5636; border-radius: 10px; flex-direction: column; box-shadow: 0 0 20px #000; }
+#g-shop.open { display: flex; }
+#g-shop .sh-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 20px; font-weight: 800; color: #ffd678; border-bottom: 1px solid #3a2f22; }
+#g-shop .sh-head button { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 4px; padding: 2px 10px; cursor: pointer; font-size: 16px; }
+#g-shop .sh-body { flex: 1; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; }
+
+/* ===== Крупнее слоты и кнопки, инвентарь на всю панель ===== */
+.g-slot { width: 94px; height: 94px; }
+.g-plus { height: 32px; font-size: 26px; line-height: 26px; }
+#g-attrup { height: 32px; font-size: 16px; }
+#g-panel { min-width: 720px; }
+#g-inv { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); width: 400px; padding: 8px; gap: 6px; }
+.g-inv-slot { position: relative; overflow: hidden; }
+.g-inv-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ===== День/ночь ===== */
+#g-dn { padding: 3px 14px; font-size: 16px; font-weight: 800; color: #ffd678; background: rgba(13,17,23,.92); border: 2px solid #3a2f22; border-radius: 10px; white-space: nowrap; }
+
+/* ===== Магазин: товары ===== */
+#g-shop .sh-body { align-items: flex-start; justify-content: flex-start; padding: 12px; font-size: 16px; }
+.sh-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; background: #05070a; border: 1px solid #4a3f2c; border-radius: 8px; }
+.sh-item>img { width: 72px; height: 72px; border-radius: 6px; object-fit: cover; border: 1px solid #6b5636; }
+.sh-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sh-info b { color: #fff; font-size: 17px; } .sh-info>span { color: var(--muted); font-size: 14px; } .sh-info .pr { color: #ffd678; font-weight: 800; }
+.sh-item button { padding: 10px 16px; font-size: 15px; font-weight: 800; color: #fff; border: 1px solid #4cae5a; border-radius: 6px; cursor: pointer; background: linear-gradient(#2f7d3a,#1f5a28); }
+.sh-item button:disabled { opacity: .4; cursor: default; }
+
+/* ===== Настройки ===== */
+#g-setbtn { position: absolute; top: 16px; right: 16px; padding: 10px 18px; font-size: 17px; font-weight: 800; color: var(--text);
+  background: rgba(13,17,23,.88); border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+#g-setbtn:hover { border-color: var(--accent-2); }
+#g-set { display: none; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 680px; max-height: 85vh; overflow-y: auto; pointer-events: auto;
+  background: linear-gradient(#141a22,#0b0e13); border: 2px solid #6b5636; border-radius: 10px; box-shadow: 0 0 30px #000; z-index: 30; }
+#g-set.open { display: block; }
+#g-set .sh-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; font-size: 20px; font-weight: 800; color: #ffd678; border-bottom: 1px solid #3a2f22; }
+#g-set .sh-head button { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 4px; padding: 2px 10px; cursor: pointer; font-size: 16px; }
+#g-set-body { padding: 8px 18px 18px; font-size: 16px; }
+#g-set-body h4 { margin: 16px 0 8px; color: var(--muted); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+.set-chk { display: block; margin: 6px 0; cursor: pointer; } .set-chk input { width: 18px; height: 18px; vertical-align: middle; margin-right: 8px; }
+.set-abil { display: flex; gap: 12px; }
+.set-slot { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100px; }
+.set-slot img { width: 84px; height: 84px; border: 2px solid #5a4a30; border-radius: 6px; }
+.set-slot .pas { color: var(--muted); font-size: 13px; padding: 8px 0; }
+.set-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+.set-row2 { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.bind-btn { min-width: 84px; padding: 7px 10px; font-size: 15px; font-weight: 800; color: #fff; background: #1a212b; border: 1px solid #5a4a30; border-radius: 6px; cursor: pointer; }
+.bind-btn:hover { border-color: #ffd678; } .bind-btn.wait { border-color: #55aaff; color: #7cb4ff; }
+
+/* ===== Инвентарь + ранец, прямоугольные иконки предметов ===== */
+#g-invwrap { display: flex; flex-direction: column; justify-content: center; gap: 8px; width: 400px; padding: 8px;
+  background: linear-gradient(#141a22,#0b0e13); border: 2px solid #3a2f22; border-left: none; border-radius: 0 12px 12px 0; }
+#g-inv { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: none; gap: 6px; width: auto; padding: 0; background: none; border: none; border-radius: 0; align-content: start; }
+.g-inv-slot { aspect-ratio: 88 / 64; }
+#g-pack { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.g-pack-slot { height: 42px; opacity: .45; background: #05070a; border: 2px dashed #4a3f2c; border-radius: 6px; cursor: not-allowed; }
+.sh-item>img { width: 110px; height: 80px; }
+#g-tip { display: none; position: fixed; transform: translate(-50%, -100%); width: 300px; padding: 10px 12px; z-index: 40; pointer-events: none;
+  background: #0d1117; border: 1px solid #6b5636; border-radius: 6px; box-shadow: 0 6px 20px #000; font-size: 15px; }
+#g-tip b { display: block; color: #fff; font-size: 17px; margin-bottom: 4px; }
+#g-tip>span { display: block; color: var(--muted); margin-top: 3px; } #g-tip .pr { color: #ffd678; }
+
+/* ===== Вкладки настроек и громкость ===== */
+.set-tabs { display: flex; gap: 6px; margin: 12px 0 4px; }
+.set-tabs button { padding: 8px 18px; font-size: 15px; font-weight: 800; color: var(--muted); background: #0a0d12; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.set-tabs button.active { color: #fff; border-color: #ffd678; }
+.set-vol { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+.set-vol span { width: 220px; } .set-vol input[type=range] { flex: 1; }
+.set-chk2 { cursor: pointer; white-space: nowrap; }
+
+/* ===== Нижняя панель показывает выбранное существо (как в Доте): прячем способности/прокачку ===== */
+#g-bar.other #g-abil, #g-bar.other #g-attrup, #g-bar.other #g-buffs { display: none; }
+#g-bar.other.nomana .g-bar2.mp { visibility: hidden; }
+#g-bar.other #g-inv { display: none; }
+#g-invother { display: none; grid-template-columns: repeat(3, 1fr); gap: 6px; align-content: start; }
+#g-bar.other #g-invother { display: grid; }
+#g-bar.other #g-portrait.em { display: flex; align-items: center; justify-content: center; font-size: 46px; background-image: none !important; background-color: #1c222b; }
+#g-bar.ally-sel #g-portrait { box-shadow: 0 0 0 2px #4caf50; } #g-bar.enemy-sel #g-portrait { box-shadow: 0 0 0 2px #d9534f; }
+
+/* способности выбранного союзного героя (значки + вложенные уровни) */
+#g-allyab { display: none; gap: 8px; align-items: flex-end; }
+#g-allyab .aa { position: relative; width: 64px; height: 64px; border: 2px solid #4caf50; border-radius: 8px; overflow: hidden; background: #1c222b; }
+#g-allyab .aa img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#g-allyab .aa span { position: absolute; right: 0; bottom: 0; padding: 0 5px; font: 800 13px sans-serif; background: rgba(0,0,0,.82); color: #ffd678; border-radius: 6px 0 0 0; }
+
+/* на время 3D-заставки кнопки прокачки способностей/атрибутов скрыты */
+body.intro-on .g-plus, body.intro-on #g-attrup { display: none !important; }
+/* плавное затухание экрана после «Играть» */
+#screen-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 9999; transition: opacity 2.4s ease; }
+#screen-fade.on { opacity: 1; pointer-events: all; }
+#screen-fade.out { transition-duration: 1s; }
+
+/* ранец выбранного существа: те же слоты, что у своего героя, но с иконками предметов */
+.g-oslot { position: relative; overflow: hidden; aspect-ratio: 88 / 64; background: #05070a; border: 2px solid #4a3f2c; border-radius: 6px; box-shadow: inset 0 0 10px #000; }
+.g-oslot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#g-allyab.en .aa { border-color: #555; } #g-allyab.en .aa img { filter: grayscale(1) brightness(.55); }
+
+/* ===== Активные предметы: клавиша и перезарядка на слоте рюкзака ===== */
+.g-inv-slot .ik { position: absolute; left: 4px; top: 2px; font-size: 16px; font-weight: 900; color: #fff; text-shadow: 0 0 4px #000, 0 0 4px #000; }
+.g-inv-slot .icd { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.65); font-size: 26px; font-weight: 900; color: #fff; }
+
+/* ===== Автопилот над миникартой, таймер возрождения на портрете ===== */
+#g-auto { position: absolute; right: 12px; bottom: 224px; width: 206px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 10px; font-size: 14px; font-weight: 700;
+  color: #ffd678; background: linear-gradient(#2a2216,#120e08); border: 2px solid #6b5636; border-radius: 8px; cursor: pointer; pointer-events: auto; user-select: none; }
+#g-auto:hover { border-color: #ffd678; } #g-auto input { width: 18px; height: 18px; accent-color: #4cae5a; cursor: pointer; flex: none; }
+#g-deadt { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(8,4,4,.78); color: #ff7a66; font-size: 64px; font-weight: 900; text-shadow: 0 0 12px #000; z-index: 3; }
+
+/* ===== Часть 27: телепорт, команды ботам, вкладки магазина ===== */
+#g-tp { align-self: flex-end; position: relative; width: 84px; height: 84px; margin: 0 0 8px 8px; padding: 0; overflow: hidden; cursor: pointer; pointer-events: auto;
+  background: #05070a; border: 2px solid #4a3f2c; border-radius: 8px; box-shadow: inset 0 0 10px #000; }
+#g-tp.on { border-color: #fff; box-shadow: 0 0 12px #fff; }
+#g-tp img { width: 100%; height: 100%; object-fit: cover; display: block; }   /* 1:1 из картинки 88:64 — обрезка по центру */
+#g-tp .tk { position: absolute; left: 4px; top: 2px; font: 800 15px sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#g-tp .tc { position: absolute; right: 5px; bottom: 2px; font: 800 17px sans-serif; color: #ffd678; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+#g-tp .tcd { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.65); color: #fff; font: 800 26px sans-serif; }
+#g-tpbar { display: none; position: absolute; width: 130px; height: 16px; transform: translate(-50%, -100%); background: rgba(0,0,0,.7); border: 1px solid #fff; border-radius: 4px; overflow: hidden; z-index: 7; pointer-events: none; }
+#g-tpbar .f { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #fff; opacity: .85; }
+#g-tpbar span { position: absolute; inset: 0; text-align: center; font: 700 12px/16px sans-serif; color: #fff; mix-blend-mode: difference; }
+#g-msgbtn { position: absolute; top: 74px; right: 16px; width: 48px; height: 44px; font-size: 24px; color: var(--text); cursor: pointer; pointer-events: auto;
+  background: linear-gradient(#1b232e,#10151c); border: 1px solid var(--line); border-radius: 8px; z-index: 8; }
+#g-msgbtn:hover { border-color: var(--accent-2); }
+#g-msgmenu { display: none; position: absolute; top: 126px; right: 16px; width: 360px; padding: 10px 12px; z-index: 8; pointer-events: auto; color: var(--text);
+  background: linear-gradient(#141a22,#0b0e13); border: 2px solid #3a2f22; border-radius: 10px; box-shadow: 0 4px 18px #000; }
+#g-msgmenu.open { display: block; }
+#g-msgmenu .mh { font-weight: 800; color: #ffd678; margin: 4px 0 6px; }
+#g-msgmenu .mr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 8px; }
+#g-msgmenu .mr > span { width: 100%; opacity: .75; font-size: 14px; }
+#g-msgmenu .mr small { opacity: .7; }
+#g-msgmenu button, #g-msgmenu select { background: #0b0e13; color: var(--text); border: 1px solid #6b5636; border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 14px; }
+#g-msgmenu button:hover { border-color: #ffd678; }
+#g-msgtoast { display: none; position: absolute; top: 74px; right: 76px; max-width: 320px; padding: 8px 14px; z-index: 8; color: #fff; font: 600 15px sans-serif; background: rgba(0,0,0,.7); border: 1px solid #6b5636; border-radius: 8px; pointer-events: none; }
+#g-msgtoast.show { display: block; }
+.sh-tabs { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; padding: 2px 0 8px; scrollbar-width: thin; }
+.sh-tabs button { flex: 0 0 auto; background: #0b0e13; color: var(--text); border: 1px solid #4a3f2c; border-radius: 6px; padding: 5px 12px; cursor: pointer; font-size: 14px; }
+.sh-tabs button.on { border-color: #ffd678; color: #ffd678; }
+
+/* ЕДИНЫЙ вид статусов (оглушение, безмолвие, телепорт...): крупный белый текст с чёрной обводкой + полоска, убывающая справа налево */
+.g-debuffs { flex-direction: column; align-items: center; gap: 3px; }
+.g-debuffs .g-stunbar, .g-stunbar { display: block; position: relative; width: 190px; height: 22px; margin: 0; background: rgba(0,0,0,.72); border: 2px solid #000; border-radius: 4px; overflow: hidden; }
+.g-stunbar i, .g-stunbar.burn i, .g-stunbar.silence i, .g-stunbar.stun i, .g-stunbar.tp i { display: block; position: absolute; left: 0; top: 0; bottom: 0; height: auto; background: rgba(255,255,255,.38); }
+.g-stunbar span { position: absolute; inset: 0; text-align: center; font: 800 15px/18px sans-serif; letter-spacing: .5px; color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.g-pack-slot { position: relative; overflow: hidden; cursor: grab; opacity: 1; }
+.g-pack-slot img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .55; filter: grayscale(.6); }
+.g-inv-slot, .g-pack-slot { user-select: none; }
+.g-inv-slot.drop, .g-pack-slot.drop { border-color: #fff; box-shadow: 0 0 10px #fff; }
+#g-dragghost { position: fixed; width: 76px; height: 55px; pointer-events: none; z-index: 60; opacity: .85; display: none; object-fit: cover; border: 2px solid #fff; border-radius: 6px; }
+#g-tpcount { position: absolute; right: 5px; bottom: 2px; }
+
+/* Врождённая способность: небольшой значок справа от способностей */
+.g-slotwrap.g-innate { margin-left: 14px; justify-content: flex-end; }
+.g-slotwrap.g-innate .tip { left: auto; right: 0; width: 340px; }
+.g-slot.g-innate-slot { width: 46px; height: 46px; border-color: #c9a24a; cursor: help; }
+.g-slot.g-innate-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+#g-allyab .aa.inn { width: 46px; height: 46px; border-color: #c9a24a; cursor: help; margin-left: 6px; }
+
+/* Информация о предмете: белые характеристики + серое описание в отдельной рамке (data.js itemInfoHtml) — одинаково у ВСЕХ предметов */
+.it-stats { color: #fff !important; font-weight: 800; font-size: 15px; margin-top: 4px; }
+.it-stats div { margin: 1px 0; }
+.it-desc { color: #9aa4b0 !important; font-size: 12px !important; line-height: 1.35; margin-top: 5px; padding: 4px 7px; background: #070a0f; border: 1px solid #28313d; border-radius: 4px; }
+
+/* предмет в слоте: пассивки временно отключены уроном (pasBreak) */
+.g-inv-slot.brk { filter: grayscale(1) brightness(.6); }
+
+/* Панель предметов (ранец, магазин, крафт, подсказки, перетаскивание) — поверх всего в игре */
+#g-invwrap, #g-invother, #g-inv { z-index: 900; }
+#g-shop { z-index: 950 !important; }
+#sh-craft { z-index: 960; }
+#g-tip { z-index: 990 !important; }
+#g-dragghost { z-index: 995 !important; }
+#g-bar { z-index: 900; }   /* нижняя панель (ранец, способности) — над кадрами, числами урона и миникартой */
+
+/* Значок «отключился» на иконке героя в верхней панели */
+#g-top .tr .dc { display: none; position: absolute; inset: 0; align-items: center; justify-content: center; font: 900 30px sans-serif; color: #ff3b3b; text-shadow: 0 0 4px #000, 0 0 8px #000; background: rgba(0,0,0,.45); z-index: 2; pointer-events: none; }
+#g-top .tr.disc .dc { display: flex; }
+#g-top .tr.disc .ic { filter: grayscale(.8); }
+#g-top .tr.disc::after { content: 'отключился'; position: absolute; left: 0; right: 0; bottom: -13px; text-align: center; font: 700 10px sans-serif; color: #ff6b6b; text-shadow: 0 0 3px #000; z-index: 3; pointer-events: none; }
+#g-ping { position: absolute; right: 8px; top: 6px; z-index: 40; font: 600 12px sans-serif; color: #9f9; background: rgba(0,0,0,.5); padding: 2px 8px; border-radius: 6px; pointer-events: none; }
+#g-top .tr { position: relative; }
+
+/* ---- Щиты (active.shield): жёлтая полоска — физический щит, фиолетовая — магический ---- */
+.g-bar2.sh { display: none; height: 12px; margin-top: 2px; }
+.g-bar2.sh span { line-height: 12px; font-size: 10px; font-weight: 700; }
+.g-bar2.sh.phys i { background: linear-gradient(#ffe27a, #e0a915); }
+.g-bar2.sh.magic i { background: linear-gradient(#c58bff, #7a37d6); }
+.g-unit .shb { display: none; height: 4px; margin-top: 1px; background: #12100a; border: 1px solid #000; border-radius: 2px; overflow: hidden; }
+.g-unit .shb i { display: block; height: 100%; width: 100%; }
+.g-unit .shb.phys i { background: #ffd24a; box-shadow: 0 0 4px #ffd24a; }
+.g-unit .shb.magic i { background: #b06bff; box-shadow: 0 0 4px #b06bff; }
+
+/* Названия предметов в интерфейсе — капсом (как в Доте). Только отображение, данные не меняются. */
+.itn, .cr-title, .cr-slot small, .sh-item b { text-transform: uppercase; }
+#g-hint { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 995; padding: 8px 16px; background: rgba(13,17,23,.92); border: 1px solid #c9a24a; border-radius: 8px; color: #ffd678; font-size: 15px; font-weight: 700; pointer-events: none; }
+/* Разделы описания предмета: пассивки и активка, справа сверху — КД, мана, длительность, эффекты */
+.it-secs { margin-top: 6px; }
+.it-sech { color: #ffd678; font-size: 11px; font-weight: 800; letter-spacing: .5px; text-transform: uppercase; margin: 0 0 3px; }
+.it-sec { margin: 3px 0; padding: 4px 7px; background: #070a0f; border: 1px solid #28313d; border-radius: 4px; }
+.it-sec.pas { border-left: 3px solid #7fdc84; }
+.it-sec.act { border-left: 3px solid #ff9a4a; }
+.it-sec-h { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.it-sec-h b { color: #fff; font-size: 13px; }
+.it-sec-r { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; max-width: 65%; }
+.it-b { font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px; background: #1a222c; color: #cfd6de; white-space: nowrap; }
+.it-b.cd { color: #8fd0ff; } .it-b.mn { color: #6aa8ff; } .it-b.hp { color: #ff6a6a; } .it-b.du { color: #d8c27a; } .it-b.fx { color: #7fdc84; }
+.it-sec-t { color: #9aa4b0; font-size: 12px; line-height: 1.35; margin-top: 3px; }
+/* Белый след потери ХП на полосках над головами */
+.g-unit .hp i.tr { position: absolute; left: 0; top: 0; height: 100%; background: #fff; opacity: .92; }
+.g-unit .hp i.f { position: relative; }
+/* Панель мишени (DPS) висит над мишенью в мире и лежит ниже остальных элементов интерфейса */
+#g-dummy { left: 0; top: 0; min-width: 300px; padding: 8px 14px; z-index: 0; pointer-events: auto; will-change: transform; }
+#g-dummy .t { font-size: 14px; } #g-dummy .row b { font-size: 16px; } #g-dummy .hpline { height: 12px; } #g-dummy button { font-size: 13px; padding: 3px 12px; }
+/* Нарисованная иконка золота (public/icons/gold.svg) вместо смайлика */
+.gold-ic, img.gold-ic { width: 1.05em !important; height: 1.05em !important; min-width: 0 !important; max-width: none !important; flex: none !important; border: none !important; border-radius: 0 !important; object-fit: contain !important; vertical-align: -0.18em; display: inline-block !important; }   /* маленький значок рядом с числом — размер не должен зависеть от правил картинок предметов */
+/* Проба: кнопка +99999 золота слева, над кнопкой золота */
+#g-goldadd { position: absolute; left: 14px; bottom: 84px; padding: 9px 16px; font-size: 18px; font-weight: 800; color: #ffd678; background: linear-gradient(#2a2216,#17120a); border: 1px solid #8a6a2c; border-radius: 8px; cursor: pointer; pointer-events: auto; z-index: 899; }
+#g-goldadd:hover { filter: brightness(1.2); border-color: #ffd678; }
+/* Меню настроек — выше нижней панели способностей (она z-index 900), но ниже магазина */
+#g-set { z-index: 940; }
+#g-setbtn { z-index: 940; }
+
+/* Карточка предмета: ничего не вылезает за рамку (магазин, закуп, подсказки) */
+.sh-item, #bp .it { overflow: hidden; align-items: flex-start; }
+.sh-info, #bp .it .in { min-width: 0; overflow-wrap: anywhere; }
+.it-secs, .it-sec, .it-stats, .it-desc { max-width: 100%; box-sizing: border-box; min-width: 0; }
+.it-sec { overflow: hidden; }
+.it-sec-h { flex-wrap: wrap; }
+.it-sec-h b { min-width: 0; overflow-wrap: anywhere; }
+.it-sec-r { max-width: 100%; min-width: 0; }
+.it-b, .sh-info .it-b, #g-tip .it-b, #bp .it .it-b { display: inline-block; white-space: normal; max-width: 100%; margin: 0; font-size: 11px !important; font-weight: 700; line-height: 1.3; }
+.sh-info .it-sec-t, #g-tip .it-sec-t, #bp .it .it-sec-t { font-size: 12px !important; color: #9aa4b0 !important; margin-top: 3px; }
+.sh-info .it-sec-h b, #g-tip .it-sec-h b, #bp .it .it-sec-h b { font-size: 13px !important; margin: 0; display: inline; }
+.sh-info .it-sech, #g-tip .it-sech { font-size: 11px !important; color: #ffd678 !important; }
+.it-b.cd { color: #8fd0ff !important; } .it-b.mn { color: #6aa8ff !important; } .it-b.hp { color: #ff6a6a !important; } .it-b.du { color: #d8c27a !important; } .it-b.fx { color: #7fdc84 !important; } .it-b.ev { color: #c9b3ff !important; }
+#g-tip .it-stats, #g-tip .it-desc, #g-tip .it-secs { display: block; }
+#g-tip .it-stats div { display: block; color: #fff; }
+
+/* Расход маны/здоровья в углу иконки предмета (data.js costCornerHtml) */
+.g-inv-slot, .sh-item, #bp .it { position: relative; }
+.icost { position: absolute; right: 3px; font: 900 13px sans-serif; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; pointer-events: none; z-index: 3; }
+.icost.mn { bottom: 2px; color: #5ab4ff; } .icost.hp { bottom: 16px; color: #ff4d4d; }
+.g-inv-slot .icost.hp { bottom: 16px; }
+.sh-item .icost { left: 82px; right: auto; } .sh-item .icost.mn { bottom: auto; top: 8px; } .sh-item .icost.hp { bottom: auto; top: 24px; }
+#bp .it .icost { left: 66px; right: auto; } #bp .it .icost.mn { bottom: auto; top: 8px; } #bp .it .icost.hp { bottom: auto; top: 24px; }
+#g-itmenu { position: fixed; z-index: 1000; min-width: 150px; padding: 4px; background: #0d1117; border: 1px solid #6b5636; border-radius: 6px; box-shadow: 0 6px 20px #000; }
+#g-itmenu button { display: block; width: 100%; text-align: left; padding: 7px 12px; font-size: 15px; font-weight: 700; color: #fff; background: none; border: 0; border-radius: 4px; cursor: pointer; }
+#g-itmenu button:hover { background: #2a2216; color: #ffd678; }
+#bp .iv .icost { right: 4px; } #bp .iv .icost.mn { bottom: 3px; } #bp .iv .icost.hp { bottom: 18px; }
+
+/* Подсказки способностей рисуются ПОВЕРХ панели предметов (#g-invwrap z-index 900): иначе ранец перекрывал описание */
+#g-abil { position: relative; z-index: 1000; }
+.g-slotwrap .tip { z-index: 1000; }
+.g-slot.g-innate-slot { position: relative; }
+.g-innate-slot .stk { position: absolute; right: 1px; bottom: 0; font-size: 13px; font-weight: 900; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #c01010; pointer-events: none; }
+
+/* Врождёнка Akane в ряду баффов: значок со стаками и всплывающая подсказка (ряд баффов обычно без мыши — здесь включаем) */
+.g-buff.inn { overflow: visible; pointer-events: auto; border-color: #c9a24a; box-shadow: 0 0 10px rgba(201,162,74,.6); cursor: help; }
+.g-buff.inn img { border-radius: 4px; }
+.g-buff .bt { display: none; position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: 300px; padding: 8px 10px; background: #0d1117; border: 1px solid var(--line); border-radius: 6px; font-size: 14px; font-weight: 600; color: #e8edf3; text-align: left; z-index: 1000; }
+.g-buff.inn:hover .bt { display: block; }
+
+/* ===== Часть 59: оптимизация под FullHD — панель способностей не сжимается ===== */
+#g-bar > #g-portrait, #g-bar > #g-invwrap, .g-slot { flex-shrink: 0; }
+#g-panel { flex: 0 1 auto; min-width: 640px; max-width: 760px; }
+#g-stats { flex-wrap: wrap; }
+@media (min-width: 1700px) and (min-height: 950px) { #g-bar { transform: translateX(-50%) scale(.86); } #g-mini { width: 230px; height: 230px; } #g-killfeed { bottom: 256px; } }
+@media (max-width: 1699px) { #g-bar { transform: translateX(-50%) scale(.68); } }
+/* Лента убийств: справа снизу над миникартой */
+#g-killfeed { position: absolute; right: 12px; bottom: 226px; width: 330px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; pointer-events: none; z-index: 8; }
+#g-killfeed .kf { display: flex; align-items: center; gap: 6px; padding: 3px 8px; background: rgba(8,10,14,.82); border: 1px solid #000; border-radius: 6px; font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; transition: opacity .6s; }
+#g-killfeed .kf img { width: 26px; height: 26px; border-radius: 4px; object-fit: cover; border: 2px solid #888; }
+#g-killfeed .kf .l { color: #6fe07a; } #g-killfeed .kf .d { color: #ff6a5e; }
+#g-killfeed .kf img.l { border-color: #4caf50; } #g-killfeed .kf img.d { border-color: #d9534f; }
+#g-killfeed .kf .sk { font-size: 18px; }
+#g-killfeed .kf.l { box-shadow: inset 0 0 0 1px #4caf50; background: rgba(20,60,26,.8); } #g-killfeed .kf.d { box-shadow: inset 0 0 0 1px #d9534f; background: rgba(70,22,20,.8); }
