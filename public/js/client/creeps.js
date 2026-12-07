@@ -9,6 +9,7 @@ const SCALE = 0.93;  // модели крипов ~1.1 ед. высотой, Kni
 const COLORS = { light: 0x4caf50, dark: 0xd9534f };
 const geoMelee = new THREE.CylinderGeometry(0.3, 0.35, 1.2, 10), geoRanged = new THREE.ConeGeometry(0.35, 1.3, 10);
 const barGeo = new THREE.PlaneGeometry(1, 0.1);
+const BAR_Y = 1.9;   // высота полоски HP над крипом: фон, заливка и белый след обязаны стоять на одной высоте
 const _off = new THREE.Vector3();   // общий временный вектор (без аллокаций на каждого крипа в каждом кадре)
 
 export function createCreeps(G) {
@@ -17,8 +18,8 @@ export function createCreeps(G) {
     const grp = new THREE.Group();
     const body = new THREE.Group(); body.userData.creepId = c.id; grp.add(body);
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 1.3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.65; hit.userData.creepId = c.id; body.add(hit);
-    const bg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true })); bg.position.y = 1.35; bg.scale.x = 0.9; bg.renderOrder = 10;
-    const fg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: c.team === G.myTeam ? 0x4cd964 : 0xff4040, depthTest: false, transparent: true })); fg.position.y = 1.9; fg.renderOrder = 11;
+    const bg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0x000000, depthTest: false, transparent: true })); bg.position.y = BAR_Y; bg.scale.x = 0.9; bg.renderOrder = 10;
+    const fg = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: c.team === G.myTeam ? 0x4cd964 : 0xff4040, depthTest: false, transparent: true })); fg.position.y = BAR_Y; fg.renderOrder = 11;
     const tr = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true })); tr.renderOrder = 10.5;   // белый след потери ХП
     grp.add(bg, tr, fg); G.scene.add(grp);
     const r = { grp, body, bg, fg, tr, team: c.team, enemy: c.team !== G.myTeam, pos: new THREE.Vector3(c.x, 0, c.z), target: new THREE.Vector3(c.x, 0, c.z), f: c.f, hp: c.hp, maxHp: c.maxHp, alive: true, anim: c.anim, seen: true, t: 0 };
@@ -74,10 +75,10 @@ export function createCreeps(G) {
         r.bg.visible = r.fg.visible = r.tr.visible = r.alive;
         const k = Math.max(0.001, r.hp / r.maxHp); r.fg.scale.x = 0.9 * k; r.fg.position.x = -0.45 * (1 - k);
         r.bg.quaternion.copy(G.camera.quaternion); r.fg.quaternion.copy(G.camera.quaternion);   // полоска лицом к камере
-        r.bg.position.set(0, 1.9, 0); r.fg.position.y = 1.9;
+        r.bg.position.set(0, BAR_Y, 0); r.fg.position.y = BAR_Y;
         // сдвиг заполнения в мировых осях камеры
-        if (r.alive) { const off = _off.set(-0.45 * (1 - k), 0, 0).applyQuaternion(G.camera.quaternion); r.fg.position.set(off.x, 1.35 + off.y, off.z);
-          const kt = Math.max(k, hpTrail(r, k, dt)); r.tr.quaternion.copy(G.camera.quaternion); r.tr.scale.x = 0.9 * kt; const o2 = _off.set(-0.45 * (1 - kt), 0, 0).applyQuaternion(G.camera.quaternion); r.tr.position.set(o2.x, 1.35 + o2.y, o2.z); }
+        if (r.alive) { const off = _off.set(-0.45 * (1 - k), 0, 0).applyQuaternion(G.camera.quaternion); r.fg.position.set(off.x, BAR_Y + off.y, off.z);
+          const kt = Math.max(k, hpTrail(r, k, dt)); r.tr.quaternion.copy(G.camera.quaternion); r.tr.scale.x = 0.9 * kt; const o2 = _off.set(-0.45 * (1 - kt), 0, 0).applyQuaternion(G.camera.quaternion); r.tr.position.set(o2.x, BAR_Y + o2.y, o2.z); }
       }
     },
     pickEnemy(ray, any) {
